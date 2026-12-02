@@ -5,7 +5,7 @@ theta: 0.5
 focos_simulados: 0
 restricciones: {'solo_bosque': False, 'evitar_senderos': False, 'evitar_clima': False, 'evitar_aves': False}
 tecnicas_visibles: ['dijkstra_distancia', 'milp', 'dijkstra_ponderado', 'aco']
-capas_encendidas: ['Sectores', 'Cámaras', 'Vuelos planificados', 'Bases del plan', 'Radio de operación', 'Bloques de muestreo', 'Tramos bloqueados', 'Amenaza simulada', 'Fallas sorteadas']
+capas_encendidas: ['Sectores', 'Cámaras']
 zoom: 11
-centro: {'lat': -42.85494223335542, 'lng': -72.58696599999999}
-Mitad sur del parque.
+centro: {'lat': -42.84984693181648, 'lng': -72.4784760097656}
+Mitad sur del parque. Sectores visibles: [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33].
