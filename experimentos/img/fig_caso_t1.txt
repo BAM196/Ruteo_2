@@ -1,0 +1,6 @@
+Técnica T1 (dijkstra_distancia) del caso de ejemplo, dibujada con los tramos guardados en E4_caso_amenazas.csv (sin volver a ejecutar el caso).
+zoom: 15
+centro: {'lat': -42.780064943227224, 'lng': -72.611815}
+vuelos: 2
+estilo: {'color': '#7d8590', 'dash': '28 16', 'cap': 'butt', 'w': 15, 'tonos': True}
+halo blanco de 2 px; foco simulado con radio de 1000 m

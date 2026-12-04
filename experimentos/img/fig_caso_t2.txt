@@ -1,0 +1,6 @@
+Técnica T2 (milp) del caso de ejemplo, dibujada con los tramos guardados en E4_caso_amenazas.csv (sin volver a ejecutar el caso).
+zoom: 15
+centro: {'lat': -42.780064943227224, 'lng': -72.611815}
+vuelos: 2
+estilo: {'color': '#2f6f9f', 'dash': None, 'cap': 'round', 'w': 13, 'tonos': True}
+halo blanco de 2 px; foco simulado con radio de 1000 m

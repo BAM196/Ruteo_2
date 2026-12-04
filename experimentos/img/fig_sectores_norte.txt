@@ -1,0 +1,11 @@
+modo: sector
+sector: 1
+fecha: datos actuales
+theta: 0.5
+focos_simulados: 0
+restricciones: {'solo_bosque': False, 'evitar_senderos': False, 'evitar_clima': False, 'evitar_aves': False}
+tecnicas_visibles: ['dijkstra_distancia', 'milp', 'dijkstra_ponderado', 'aco']
+capas_encendidas: ['Sectores', 'Cámaras']
+zoom: 10.200000000000001
+centro: {'lat': -42.35557253779191, 'lng': -72.5916055}
+Mitad norte del parque. Sectores visibles: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].

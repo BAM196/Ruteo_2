@@ -1,0 +1,15 @@
+modo: sector
+sector: 20
+fecha: 2015-02-27
+theta: 0.5
+focos_simulados: 1
+restricciones: {'solo_bosque': True, 'evitar_senderos': False, 'evitar_clima': False, 'evitar_aves': False}
+tecnicas_visibles: ['dijkstra_distancia', 'milp', 'dijkstra_ponderado', 'aco']
+capas_encendidas: []
+zoom: 14.9
+centro: {'lat': -42.780071110887754, 'lng': -72.61244907695439}
+Un solo mapa con las 4 técnicas; leyenda debajo. Zoom 14.9. Mapa 688 px + leyenda 312 px.
+T1: R = 0.318 · 41.3 min · 4.9 km
+T2: R = 0.378 · 42.8 min · 5.7 km
+T3: R = 0.409 · 45.1 min · 6.9 km ★
+T4: R = 0.378 · 42.8 min · 5.7 km (same route as T2)
