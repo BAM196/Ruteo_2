@@ -547,10 +547,132 @@ def captura_fig5(nav):
     return info
 
 
+PANELES_ANCHO, PANELES_ALTO, PANELES_SUPER = 1050, 875, 1.75
+PANELES_TEC = [
+    ("dijkstra_distancia", "T1", {"color": "#7d8590", "dash": "28 16", "cap": "butt", "w": 15, "tonos": True}),
+    ("milp", "T2", {"color": "#2f6f9f", "dash": None, "cap": "round", "w": 13, "tonos": True}),
+    ("dijkstra_ponderado", "T3", {"color": "#e60000", "dash": "1 25", "cap": "round", "w": 13, "tonos": False}),
+    ("aco", "T4", {"color": "#7b3fa0", "dash": "28 15", "cap": "butt", "w": 11, "tonos": True}),
+]
+
+PANELES_PREPARAR = """([d, escala]) => {
+    for (const [k, l] of Object.entries(layers)) if (k !== 'cameras') { l.on = false; map.removeLayer(l.group); }
+    document.querySelectorAll('.leaflet-control-zoom, .leaflet-control-layers').forEach((e) => (e.style.display = 'none'));
+    map.stop();
+    const todas = L.latLngBounds(Object.values(d.vuelos).flat(3));
+    map.fitBounds(todas.pad(0.35), {maxZoom: 15, animate: false});
+    window._paneles = L.layerGroup().addTo(map);
+    return {zoom: map.getZoom(), centro: map.getCenter()};
+}"""
+
+PANELES_DIBUJAR = """([d, tec, est, escala]) => {
+    const px = (v) => v / escala;
+    const g = window._paneles;
+    g.clearLayers();
+    L.circle(d.base, {radius: d.radio_op, color: '#2f6f9f', weight: 1.5, dashArray: '6 6', fill: false}).addTo(g);
+    for (const b of d.bloques) L.polygon(b, {color: '#2f6f9f', weight: 1, fillColor: '#2f6f9f', fillOpacity: 0.18}).addTo(g);
+    L.circle(d.foco, {radius: d.radio_foco, color: '#d62728', weight: px(2), dashArray: '8 6', fill: false, opacity: 0.95}).addTo(g);
+    const tono = (hex, k, n) => {
+        if (n <= 1) return hex;
+        const f = 0.75 + (0.5 * k) / (n - 1);
+        const c = [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))));
+        return `rgb(${c.join(',')})`;
+    };
+    const vuelos = d.vuelos[tec];
+    vuelos.forEach((v) => L.polyline(v, {color: '#fff', weight: est.w + px(4), opacity: 1, lineCap: 'round', lineJoin: 'round'}).addTo(g));
+    vuelos.forEach((v, k) => L.polyline(v, {color: est.tonos ? tono(est.color, k, vuelos.length) : est.color, weight: est.w,
+        dashArray: est.dash, lineCap: est.cap, lineJoin: 'round', opacity: 1}).addTo(g));
+    L.circleMarker(d.base, {radius: 7, color: '#2f6f9f', weight: 3, fillColor: '#fff', fillOpacity: 1}).addTo(g);
+    L.circleMarker(d.foco, {radius: 7, color: '#fff', weight: px(2.5), fillColor: '#d62728', fillOpacity: 1}).addTo(g);
+    return {zoom: map.getZoom(), centro: map.getCenter()};
+}"""
+
+
+def datos_paneles_caso():
+    import csv
+
+    sys.path.insert(0, str(RAIZ / "Motor"))
+    from motor.config import amenazas_cfg, parametros_mision, valor
+    from motor.mision import bloques
+
+    leer = lambda *p: json.loads(RAIZ.joinpath(*p).read_text(encoding="utf-8"))
+    caso = leer("Motor", "config", "caso_ejemplo.json")
+    sector = next(s for s in leer("Motor", "sectores.json")["sectores"] if s["id"] == caso["sector"])
+    base = next(b for b in leer("Infraestructura", "bases.json")["bases"] if b["id"] == sector["base"]["id"])
+    perfiles = {p["arista_id"]: p for p in leer("Infraestructura", "perfiles_aristas.json")["perfiles"]}
+    nodos = {n["id"]: n for n in leer("Infraestructura", "nodosv2.json")["nodos"]}
+    enlaces = {e["id"]: e for e in base["enlaces"]}
+    m = parametros_mision()
+    vuelos = {}
+    archivo = RAIZ / "experimentos" / "resultados" / "E4_caso_amenazas.csv"
+    for f in csv.DictReader(archivo.open(encoding="utf-8")):
+        tec = next(k for k, t, _ in PANELES_TEC if f["tecnica"].startswith(t + " "))
+        actual, coords, vistos = base["id"], [], set()
+        for a in (int(x) for x in f["tramos"].split()):
+            if a in enlaces:
+                pts = [[p[1], p[0]] for p in enlaces[a]["puntos"]]
+                if actual == base["id"]:
+                    actual = enlaces[a]["nodo_id"]
+                else:
+                    pts, actual = pts[::-1], base["id"]
+            else:
+                p = perfiles[a]
+                pts = [[q[1], q[0]] for q in p["puntos"]]
+                if actual == p["source"]:
+                    actual = p["target"]
+                elif actual == p["target"]:
+                    pts, actual = pts[::-1], p["source"]
+                else:
+                    raise ValueError(f"El tramo {a} no sigue al nodo {actual} en {f['tecnica']} vuelo {f['vuelo']}")
+            if a not in vistos:
+                coords.append(pts)
+                vistos.add(a)
+        if actual != base["id"]:
+            raise ValueError(f"{f['tecnica']} vuelo {f['vuelo']} no vuelve a la base")
+        vuelos.setdefault(tec, []).append(coords)
+    bloques_geo = [[[la, lo] for lo, la in bloques.cuadrado(nodos[c]["lon"], nodos[c]["lat"], m)] for c in sector["camaras"]]
+    foco = caso["foco_simulado"]
+    radio_foco = float(valor(amenazas_cfg()["amenazas"]["firms"]["radio_m"]))
+    return {"base": [base["lat"], base["lon"]], "radio_op": 1500, "bloques": bloques_geo, "foco": [foco["lat"], foco["lon"]],
+            "radio_foco": radio_foco, "vuelos": vuelos}
+
+
+def captura_paneles_caso(nav):
+    from PIL import Image
+
+    d = datos_paneles_caso()
+    pag = nav.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=PANELES_SUPER, color_scheme="light")
+    pag.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+    pag.on("pageerror", lambda e: errores.append(str(e)))
+    pag.goto(SITIO, wait_until="networkidle")
+    pag.wait_for_function("document.querySelector('#sector-id').options.length > 0", timeout=60000)
+    escala = PANELES_ANCHO / 1200
+    vista = pag.evaluate(PANELES_PREPARAR, [d, escala])
+    for k, (tec, t, est) in enumerate(PANELES_TEC, start=1):
+        info = pag.evaluate(PANELES_DIBUJAR, [d, tec, est, escala])
+        esperar_mapa(pag, 1500)
+        destino = FIG / f"fig_caso_t{k}.png"
+        pag.locator("#map").screenshot(path=str(destino))
+        with Image.open(destino) as im:
+            im.load()
+            im.resize((PANELES_ANCHO, PANELES_ALTO), Image.LANCZOS).save(destino, dpi=(300, 300))
+        (FIG / f"fig_caso_t{k}.txt").write_text(
+            f"Técnica {t} ({tec}) del caso de ejemplo, dibujada con los tramos guardados en E4_caso_amenazas.csv (sin volver a ejecutar el caso).\n"
+            f"zoom: {info['zoom']}\ncentro: {info['centro']}\nvuelos: {len(d['vuelos'][tec])}\n"
+            f"estilo: {est}\nhalo blanco de 2 px; foco simulado con radio de {d['radio_foco']:.0f} m\n", encoding="utf-8")
+    pag.close()
+    print("Paneles del caso:", vista, PANELES_ANCHO, "x", PANELES_ALTO)
+    return vista
+
+
 def main():
     FIG.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         nav = p.chromium.launch(channel="chrome", headless=True)
+        if "--solo-paneles-caso" in sys.argv:
+            captura_paneles_caso(nav)
+            nav.close()
+            return
         if "--solo-fig5" in sys.argv:
             captura_fig5(nav)
             nav.close()
@@ -607,18 +729,6 @@ def main():
         pag.locator("#plan-list").screenshot(path=str(FIG / "fig_leyenda.png"))
         leyendas = pag.evaluate("state.plan.planes.map(p => (p.tecnica === state.plan.mas_resiliente ? '★ ' : '') + p.leyenda)")
         (FIG / "fig_leyenda.txt").write_text("\n".join(leyendas) + "\n", encoding="utf-8")
-        tecnicas = ["dijkstra_distancia", "milp", "dijkstra_ponderado", "aco"]
-        for k, t in enumerate(tecnicas, start=1):
-            pag.evaluate(f"""() => {{
-                state.visiblePlans = new Set(['{t}']);
-                document.querySelectorAll('#plan-list input[data-plan]').forEach(i => i.checked = i.dataset.plan === '{t}');
-                drawPlan();
-                map.setView(window._vista[0], window._vista[1], {{animate: false}});
-                return null;
-            }}""")
-            esperar_mapa(pag, 1500)
-            pag.locator("#map").screenshot(path=str(FIG / f"fig_caso_t{k}.png"))
-            estado(pag, f"fig_caso_t{k}", f"Solo la técnica {k} ({t}), mismo encuadre que fig_caso_rutas.")
         pag.evaluate("""() => {
             state.visiblePlans = new Set(['dijkstra_distancia', 'milp', 'dijkstra_ponderado', 'aco']);
             document.querySelectorAll('#plan-list input[data-plan]').forEach(i => i.checked = true);
@@ -677,6 +787,7 @@ def main():
         estado(pag, "fig_campanas", f"Campañas de ejemplo creadas para la captura (ids {camp['id']} y siguiente). "
                                     f"Decisión mostrada: {pag.inner_text('#campaign-status')}")
         pag.close()
+        captura_paneles_caso(nav)
         captura_fig5(nav)
         nav.close()
     print("Capturas listas.", "Errores del navegador: " + ("; ".join(errores) if errores else "ninguno"))

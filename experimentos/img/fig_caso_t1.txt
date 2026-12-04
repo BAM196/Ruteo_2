@@ -1,11 +1,6 @@
-modo: sector
-sector: 20
-fecha: 2015-02-27
-theta: 0.5
-focos_simulados: 1
-restricciones: {'solo_bosque': True, 'evitar_senderos': False, 'evitar_clima': False, 'evitar_aves': False}
-tecnicas_visibles: ['dijkstra_distancia']
-capas_encendidas: ['Cámaras', 'Vuelos planificados', 'Bases del plan', 'Radio de operación', 'Bloques de muestreo', 'Tramos bloqueados', 'Focos de incendio', 'Amenaza simulada', 'Fallas sorteadas']
+Técnica T1 (dijkstra_distancia) del caso de ejemplo, dibujada con los tramos guardados en E4_caso_amenazas.csv (sin volver a ejecutar el caso).
 zoom: 15
 centro: {'lat': -42.780064943227224, 'lng': -72.611815}
-Solo la técnica 1 (dijkstra_distancia), mismo encuadre que fig_caso_rutas.
+vuelos: 2
+estilo: {'color': '#7d8590', 'dash': '28 16', 'cap': 'butt', 'w': 15, 'tonos': True}
+halo blanco de 2 px; foco simulado con radio de 1000 m
